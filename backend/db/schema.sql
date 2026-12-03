@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(100) NOT NULL UNIQUE,
   password VARCHAR(255) NULL,       -- bcrypt hash; NULL for Google-only accounts
   google_id VARCHAR(255) NULL UNIQUE, -- Google "sub" claim, set for Google Sign-In accounts
+  phone VARCHAR(20) NULL,           -- optional, used for SMS notifications
   role ENUM('user') NOT NULL DEFAULT 'user',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -39,7 +40,9 @@ CREATE TABLE IF NOT EXISTS experts (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
   specialization VARCHAR(100) DEFAULT NULL,
-  email VARCHAR(100) DEFAULT NULL
+  email VARCHAR(100) DEFAULT NULL,
+  password VARCHAR(255) NULL,            -- bcrypt hash; NULL = expert cannot log in yet
+  available TINYINT(1) NOT NULL DEFAULT 1
 );
 
 -- ---------------------------------------------------------
@@ -67,9 +70,13 @@ CREATE TABLE IF NOT EXISTS user_incidents (
   matched_template_id INT NULL,
   status ENUM('matched','expert_request') DEFAULT 'expert_request',
   expert_name VARCHAR(100) DEFAULT NULL,
-  admin_status ENUM('pending','assigned','completed') DEFAULT 'pending',
+  admin_status ENUM('pending','assigned','in_progress','completed') DEFAULT 'pending',
+  expert_id INT NULL,
+  confidence TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  resolved_at DATETIME NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
-  FOREIGN KEY (matched_template_id) REFERENCES incident_templates(id) ON DELETE SET NULL
+  FOREIGN KEY (matched_template_id) REFERENCES incident_templates(id) ON DELETE SET NULL,
+  FOREIGN KEY (expert_id) REFERENCES experts(id) ON DELETE SET NULL
 );
 
 -- ---------------------------------------------------------
@@ -87,33 +94,45 @@ CREATE TABLE IF NOT EXISTS expert_requests (
   FOREIGN KEY (incident_id) REFERENCES user_incidents(id) ON DELETE SET NULL
 );
 
--- ---------------------------------------------------------
--- Seed data: incident templates (kept identical to the
--- original DBMS project so matching behaviour is unchanged)
--- ---------------------------------------------------------
-INSERT INTO incident_templates (type, severity, keywords, description) VALUES
-('DDoS', 'High', 'website down,site down,slow,timeout,not loading', 'Distributed Denial of Service attack detected'),
-('Phishing', 'Medium', 'fake login,email scam,otp,email link,suspicious mail', 'Phishing attack targeting user credentials'),
-('Malware', 'High', 'virus,trojan,ransomware,file encrypted,unknown app', 'Malicious software detected'),
-('Unauthorized Access', 'Critical', 'password reset,login attempt,unknown login,hacked', 'Unauthorized access detected'),
-('SQL Injection', 'High', 'sql injection,error 500,db error,query failed', 'SQL Injection attack detected on web application'),
-('Cross-Site Scripting', 'Medium', 'xss,suspicious script,alert popup', 'XSS attack detected on user inputs'),
-('Brute Force', 'High', 'too many login attempts,password guess,lockout', 'Brute force login attempts detected'),
-('Ransomware', 'Critical', 'file encrypted,ransom note,unlock key', 'Ransomware detected on user system'),
-('Phishing SMS', 'Medium', 'sms scam,otp request,bank link', 'SMS-based phishing attack detected'),
-('Malicious Email Attachment', 'High', 'attachment virus,email infected', 'Email attachment containing malware detected'),
-('Unknown', 'Unknown', '', 'User does not know the incident type');
 
 -- ---------------------------------------------------------
--- Seed data: cyber experts
+-- chat_messages : real-time chat history (one thread per incident)
 -- ---------------------------------------------------------
-INSERT INTO experts (name, specialization) VALUES
-('Cyber Analyst', 'General incident triage'),
-('Network Security Expert', 'DDoS / Network attacks'),
-('Forensic Specialist', 'Unauthorized access / breach forensics'),
-('Malware Analyst', 'Malware / Ransomware');
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  incident_id INT NOT NULL,
+  sender_type ENUM('user','expert','admin') NOT NULL,
+  sender_id INT NOT NULL,
+  sender_name VARCHAR(100) NOT NULL,
+  message TEXT NOT NULL,
+  sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_chat_incident (incident_id, id),
+  FOREIGN KEY (incident_id) REFERENCES user_incidents(id) ON DELETE CASCADE
+);
 
--- NOTE: The default admin account is created by `npm run seed`
--- (backend/db/seed.js), not here, so its password is properly
--- bcrypt-hashed instead of stored in plain SQL.
+-- ---------------------------------------------------------
+-- notifications : log of every email / SMS sent on status change
+-- ---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notifications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  incident_id INT NULL,
+  channel ENUM('email','sms') NOT NULL,
+  delivery_status ENUM('sent','failed','skipped') NOT NULL,
+  detail VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  FOREIGN KEY (incident_id) REFERENCES user_incidents(id) ON DELETE CASCADE
+);
 
+-- ---------------------------------------------------------
+-- Seed data (templates, demo experts, Bangladesh scenarios, official
+-- reporting channels) is NO LONGER inserted here. Plain INSERTs ran again on
+-- every `npm run seed` and duplicated rows. It now lives in
+-- db/migrations + db/seeds, which only insert rows that are missing.
+-- Apply with:  npm run migrate   (existing DB)  or  npm run seed  (new DB)
+-- ---------------------------------------------------------
+
+-- NOTE: The default admin account and the expert login passwords are
+-- created by `npm run seed` (backend/db/seed.js), not here, so passwords
+-- are properly bcrypt-hashed instead of stored in plain SQL.
