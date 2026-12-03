@@ -1,0 +1,94 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import api from '../api/axios.js';
+import StatusTracker from '../components/StatusTracker.jsx';
+
+export default function IncidentResult() {
+  const { id } = useParams();
+  const [incident, setIncident] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const { data } = await api.get(`/incidents/${id}`);
+        setIncident(data.incident);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Could not load incident');
+      }
+    }
+    load();
+  }, [id]);
+
+  return (
+    <section className="section-box flex justify-center">
+      <div className="glow-box w-full max-w-xl">
+        <h2 className="text-3xl font-bold text-cyan-400 mb-6 text-center">Incident Result</h2>
+
+        {error && <p className="text-red-400 text-center">{error}</p>}
+
+        {incident && incident.status === 'matched' && (
+          <div className="space-y-3 text-lg">
+            <p>
+              <span className="text-gray-400">Type:</span>{' '}
+              <span className="font-semibold">{incident.type}</span>
+            </p>
+            <p>
+              <span className="text-gray-400">Severity:</span>{' '}
+              <span className="font-semibold">{incident.severity}</span>
+            </p>
+            <p>
+              <span className="text-gray-400">Status:</span>{' '}
+              <span className="text-green-400 font-semibold">MATCHED</span>
+            </p>
+            <p>
+              <span className="text-gray-400">Match confidence:</span>{' '}
+              <span className="font-semibold">{incident.confidence}%</span>
+            </p>
+
+            <p className="text-gray-400 mt-4">Description:</p>
+            <div className="bg-gray-800 p-3 rounded">{incident.description}</div>
+
+            <div className="mt-4 p-4 border border-green-400 rounded">
+              <p className="text-green-400 font-semibold">✔ Incident matched successfully</p>
+              <p className="text-gray-300 mt-2">{incident.template_desc}</p>
+            </div>
+          </div>
+        )}
+
+        {incident && incident.status !== 'matched' && (
+          <div className="mt-6 p-4 border border-yellow-400 rounded text-center">
+            <p className="text-yellow-400 font-semibold text-lg">
+              ⚠ No match found. Expert assistance recommended.
+            </p>
+            <Link
+              to={`/request-expert?incident_id=${incident.id}`}
+              className="inline-block mt-4 auth-btn"
+            >
+              Request Expert
+            </Link>
+          </div>
+        )}
+
+        {incident && (
+          <div className="mt-8">
+            <h3 className="text-lg font-bold mb-3">Case progress</h3>
+            <StatusTracker adminStatus={incident.admin_status} />
+            {incident.expert_name && (
+              <p className="text-gray-300 text-sm mt-3">
+                Assigned expert: <span className="text-cyan-400">{incident.expert_name}</span>
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="mt-8 flex flex-col sm:flex-row gap-3 sm:justify-between">
+          <Link to="/submit-incident" className="auth-btn w-auto px-6">
+            Submit Another Incident
+          </Link>
+
+        </div>
+      </div>
+    </section>
+  );
+}
