@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import api from '../api/axios.js';
 
 const STATUS_LABEL = {
-  matched: 'Matched',
-  expert_request: 'Expert review needed',
+  pending: 'Submitted',
+  assigned: 'Expert assigned',
+  in_progress: 'In progress',
+  completed: 'Completed',
 };
 
 export default function MyIncidents() {
@@ -55,11 +57,11 @@ export default function MyIncidents() {
               <span className="font-bold">
                 #{i.id} - {i.type || 'Unknown'}
               </span>
-              <span className="text-cyan-400 text-sm">{STATUS_LABEL[i.status] || i.status}</span>
+              <span className="text-cyan-400 text-sm">{STATUS_LABEL[i.admin_status]}</span>
             </div>
             <p className="text-gray-400 text-sm mt-1">
               Severity: {i.severity || 'Unknown'}
-              {' '}·{' '}
+              {i.expert_name ? ` · Expert: ${i.expert_name}` : ''} ·{' '}
               {new Date(i.timestamp).toLocaleString()}
             </p>
           </Link>
