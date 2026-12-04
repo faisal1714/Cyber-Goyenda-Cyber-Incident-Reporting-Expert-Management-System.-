@@ -2,12 +2,15 @@ import React from 'react';
 import { Route, Routes } from 'react-router-dom';
 import Header from './components/Header.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import AdminProtectedRoute from './components/AdminProtectedRoute.jsx';
 
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import SubmitIncident from './pages/SubmitIncident.jsx';
 import IncidentResult from './pages/IncidentResult.jsx';
 import RequestExpert from './pages/RequestExpert.jsx';
+import AdminLogin from './pages/AdminLogin.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
 import MyIncidents from './pages/MyIncidents.jsx';
 
 export default function App() {
@@ -18,6 +21,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/request-expert" element={<RequestExpert />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
 
         <Route
           path="/submit-incident"
@@ -41,6 +45,14 @@ export default function App() {
             <ProtectedRoute>
               <IncidentResult />
             </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/dashboard"
+          element={
+            <AdminProtectedRoute>
+              <AdminDashboard />
+            </AdminProtectedRoute>
           }
         />
       </Routes>
