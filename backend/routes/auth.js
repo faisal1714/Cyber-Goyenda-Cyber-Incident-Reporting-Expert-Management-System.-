@@ -209,4 +209,51 @@ router.post('/admin-login', async (req, res) => {
   }
 });
 
+// ---------------------------------------------------------
+// POST /api/auth/expert-login  { email, password }
+// ---------------------------------------------------------
+router.post('/expert-login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ status: 'error', message: 'Invalid Expert Login' });
+    }
+
+    const [rows] = await pool.query('SELECT * FROM experts WHERE email = ?', [email]);
+    const expert = rows[0];
+    if (!expert || !expert.password) {
+      return res.status(401).json({ status: 'error', message: 'Invalid Expert Login' });
+    }
+
+    const match = await bcrypt.compare(password, expert.password);
+    if (!match) {
+      return res.status(401).json({ status: 'error', message: 'Invalid Expert Login' });
+    }
+
+    // verification_status only exists after migration 007 (existing experts default to 'verified')
+    if (expert.verification_status && expert.verification_status !== 'verified') {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Your expert account is not verified yet. Please contact the administrator.',
+      });
+    }
+
+    const token = signToken({
+      id: expert.id,
+      name: expert.name,
+      email: expert.email,
+      type: 'expert',
+    });
+
+    res.json({
+      status: 'success',
+      token,
+      expert: { id: expert.id, name: expert.name, email: expert.email, specialization: expert.specialization },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ status: 'error', message: 'Database error' });
+  }
+});
+
 module.exports = router;
