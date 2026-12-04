@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import AdminAnalytics from '../components/AdminAnalytics.jsx';
+import AdminTemplates from '../components/AdminTemplates.jsx';
 
 export default function AdminDashboard() {
   const [incidents, setIncidents] = useState([]);
@@ -249,6 +251,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      <AdminAnalytics />
+
       {/* USER INCIDENT REPORTS */}
       <div className="glow-box mb-8 overflow-x-auto">
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4">
@@ -441,6 +445,8 @@ export default function AdminDashboard() {
           )}
         </form>
       </div>
+
+      <AdminTemplates />
 
       {/* EXPERT REQUESTS */}
       <div className="glow-box overflow-x-auto">
