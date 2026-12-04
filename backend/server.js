@@ -9,6 +9,7 @@ const authRoutes = require('./routes/auth');
 const incidentRoutes = require('./routes/incidents');
 const expertRequestRoutes = require('./routes/expertRequests');
 const chatRoutes = require('./routes/chat');
+const caseExtraRoutes = require('./routes/caseExtras');
 const { initSocket } = require('./chat/socket');
 
 const app = express();
@@ -39,6 +40,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/incidents', incidentRoutes);
+app.use('/api/incidents', caseExtraRoutes);
 app.use('/api/expert-requests', expertRequestRoutes);
 app.use('/api/chat', chatRoutes);
 
