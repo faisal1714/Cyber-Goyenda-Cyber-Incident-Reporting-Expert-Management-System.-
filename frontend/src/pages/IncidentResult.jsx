@@ -27,6 +27,21 @@ export default function IncidentResult() {
       .catch(() => setHistory([]));
   }, [id]);
 
+  async function downloadReport() {
+    const token = localStorage.getItem('cg_user_token');
+    const res = await fetch(
+      `${import.meta.env.VITE_API_URL || 'http://localhost:5050/api'}/incidents/${id}/report`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `incident_${id}.pdf`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  }
+
   return (
     <section className="section-box flex justify-center">
       <div className="glow-box w-full max-w-xl">
@@ -60,6 +75,51 @@ export default function IncidentResult() {
               <p className="text-green-400 font-semibold">✔ Incident matched successfully</p>
               <p className="text-gray-300 mt-2">{incident.template_desc}</p>
             </div>
+          </div>
+        )}
+
+        {incident && incident.guidance && (
+          <div className="mt-8 space-y-4">
+            {incident.guidance.requires_expert && (
+              <p className="text-yellow-400 text-sm border border-yellow-400 rounded p-3">
+                This type of incident is serious - we recommend requesting expert help as well as following the steps below.
+              </p>
+            )}
+            {incident.guidance.preliminary_guidance && (
+              <div>
+                <h3 className="text-lg font-bold mb-2 text-cyan-400">What to do now</h3>
+                <p className="whitespace-pre-line text-gray-200 text-sm">{incident.guidance.preliminary_guidance}</p>
+              </div>
+            )}
+            {incident.guidance.evidence_checklist && (
+              <div>
+                <h3 className="text-lg font-bold mb-2 text-cyan-400">Keep this evidence</h3>
+                <p className="whitespace-pre-line text-gray-200 text-sm">{incident.guidance.evidence_checklist}</p>
+              </div>
+            )}
+            {incident.guidance.channels.length > 0 && (
+              <div>
+                <h3 className="text-lg font-bold mb-2 text-cyan-400">Where to report</h3>
+                <ul className="space-y-2">
+                  {incident.guidance.channels.map((c) => (
+                    <li key={c.code} className="bg-gray-800 p-3 rounded text-sm">
+                      <p className="font-semibold">{c.name}</p>
+                      <p className="text-gray-400">{c.description}</p>
+                      <p className="mt-1 space-x-3">
+                        {c.phone && <a className="text-green-400" href={`tel:${c.phone}`}>{c.phone}</a>}
+                        {c.email && <a className="text-cyan-400" href={`mailto:${c.email}`}>{c.email}</a>}
+                        {c.website_url && (
+                          <a className="text-cyan-400" href={c.website_url} target="_blank" rel="noreferrer">Website</a>
+                        )}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-gray-500 mt-2">
+                  Contact details can change - confirm on the official site if a number does not work.
+                </p>
+              </div>
+            )}
           </div>
         )}
 
@@ -116,6 +176,11 @@ export default function IncidentResult() {
             Submit Another Incident
           </Link>
 
+          {incident && incident.status === 'matched' && (
+            <button onClick={downloadReport} className="auth-btn green w-auto px-6">
+              Download PDF
+            </button>
+          )}
         </div>
       </div>
     </section>
