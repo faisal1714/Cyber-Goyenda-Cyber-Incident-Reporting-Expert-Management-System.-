@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api/axios.js';
+import ChatPanel from '../components/ChatPanel.jsx';
 import StatusTracker from '../components/StatusTracker.jsx';
 
 export default function IncidentResult() {
@@ -79,6 +80,13 @@ export default function IncidentResult() {
                 Assigned expert: <span className="text-cyan-400">{incident.expert_name}</span>
               </p>
             )}
+          </div>
+        )}
+
+        {incident && incident.expert_id && (
+          <div className="mt-8">
+            <h3 className="text-lg font-bold mb-3">Chat with your expert</h3>
+            <ChatPanel incidentId={incident.id} role="user" />
           </div>
         )}
 
