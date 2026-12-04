@@ -8,6 +8,9 @@ const rateLimit = require('express-rate-limit');
 const authRoutes = require('./routes/auth');
 const incidentRoutes = require('./routes/incidents');
 const expertRequestRoutes = require('./routes/expertRequests');
+const chatRoutes = require('./routes/chat');
+const caseExtraRoutes = require('./routes/caseExtras');
+const { initSocket } = require('./chat/socket');
 
 const app = express();
 
@@ -37,7 +40,9 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/incidents', incidentRoutes);
+app.use('/api/incidents', caseExtraRoutes);
 app.use('/api/expert-requests', expertRequestRoutes);
+app.use('/api/chat', chatRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -53,6 +58,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5050;
 const server = http.createServer(app);
+initSocket(server, allowedOrigins);
 
 if (require.main === module) {
   server.listen(PORT, () => {
