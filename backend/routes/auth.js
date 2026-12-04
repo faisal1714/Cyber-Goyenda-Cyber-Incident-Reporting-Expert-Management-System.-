@@ -174,4 +174,39 @@ router.post('/google', async (req, res) => {
   }
 });
 
+// ---------------------------------------------------------
+// POST /api/auth/admin-login
+// ---------------------------------------------------------
+router.post('/admin-login', async (req, res) => {
+  try {
+    const { admin_id, password } = req.body;
+
+    if (!admin_id || !password) {
+      return res.status(400).json({ status: 'error', message: 'Invalid Admin Login' });
+    }
+
+    const [rows] = await pool.query('SELECT * FROM admins WHERE username = ?', [admin_id]);
+    if (rows.length === 0) {
+      return res.status(401).json({ status: 'error', message: 'Invalid Admin Login' });
+    }
+
+    const admin = rows[0];
+    const match = await bcrypt.compare(password, admin.password);
+    if (!match) {
+      return res.status(401).json({ status: 'error', message: 'Invalid Admin Login' });
+    }
+
+    const token = signToken({ id: admin.id, username: admin.username, type: 'admin' });
+
+    res.json({
+      status: 'success',
+      token,
+      admin: { id: admin.id, username: admin.username },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ status: 'error', message: 'Database error' });
+  }
+});
+
 module.exports = router;

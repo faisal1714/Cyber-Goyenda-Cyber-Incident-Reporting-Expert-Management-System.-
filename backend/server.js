@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 const authRoutes = require('./routes/auth');
 const incidentRoutes = require('./routes/incidents');
 const expertRequestRoutes = require('./routes/expertRequests');
+const adminRoutes = require('./routes/admin');
 const chatRoutes = require('./routes/chat');
 const caseExtraRoutes = require('./routes/caseExtras');
 const channelRoutes = require('./routes/channels');
@@ -44,6 +45,7 @@ app.use('/api/incidents', incidentRoutes);
 app.use('/api/incidents', caseExtraRoutes);
 app.use('/api/reporting-channels', channelRoutes);
 app.use('/api/expert-requests', expertRequestRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/chat', chatRoutes);
 
 // 404 handler

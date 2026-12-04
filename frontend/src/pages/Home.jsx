@@ -16,7 +16,7 @@ const FAQS = [
   },
   {
     q: 'Is my data secure?',
-    a: 'Yes. Accounts are protected with hashed passwords and authenticated sessions (JWT), and each user can only see their own incidents.',
+    a: 'Yes. Accounts are protected with hashed passwords and authenticated sessions (JWT), and all incident data is stored in a relational database with access limited to administrators.',
   },
 ];
 
@@ -80,7 +80,9 @@ export default function Home() {
             'Automatic incident analysis using predefined templates',
             'Instant response & guidance generation',
             'Expert request system for unresolved incidents',
-            'My Incidents history with downloadable PDF report',
+            'Admin dashboard for centralized monitoring',
+            'Expert assignment & management',
+            'Incident status tracking (Pending, Assigned, Completed)',
           ].map((f) => (
             <div key={f} className="glow-box text-center">
               <p className="text-gray-200">{f}</p>

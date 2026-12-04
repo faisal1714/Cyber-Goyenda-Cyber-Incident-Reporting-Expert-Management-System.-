@@ -67,6 +67,9 @@ function NavLinks({ user, link, close, handleLogout }) {
       <Link to="/request-expert" className={link} onClick={close}>
         Request Expert
       </Link>
+      <Link to="/admin/login" className={link} onClick={close}>
+        Admin Login
+      </Link>
 
       {user ? (
         <>
