@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api/axios.js';
+import ChatPanel from '../components/ChatPanel.jsx';
 import StatusTracker from '../components/StatusTracker.jsx';
 
 export default function IncidentResult() {
   const { id } = useParams();
   const [incident, setIncident] = useState(null);
   const [error, setError] = useState('');
+  const [history, setHistory] = useState([]);
 
   useEffect(() => {
     async function load() {
@@ -18,6 +20,11 @@ export default function IncidentResult() {
       }
     }
     load();
+    // status timeline is optional - older databases simply return an empty list
+    api
+      .get(`/incidents/${id}/history`)
+      .then(({ data }) => setHistory(data.history || []))
+      .catch(() => setHistory([]));
   }, [id]);
 
   return (
@@ -79,6 +86,28 @@ export default function IncidentResult() {
                 Assigned expert: <span className="text-cyan-400">{incident.expert_name}</span>
               </p>
             )}
+          </div>
+        )}
+
+        {history.length > 0 && (
+          <div className="mt-8">
+            <h3 className="text-lg font-bold mb-3">Case timeline</h3>
+            <ol className="border-l border-gray-600 pl-4 space-y-2 text-sm">
+              {history.map((h) => (
+                <li key={h.id}>
+                  <span className="text-cyan-400 font-semibold">{h.to_status.replace('_', ' ')}</span>
+                  <span className="text-gray-400"> - {new Date(h.created_at).toLocaleString()}</span>
+                  {h.note && <p className="text-gray-300">{h.note}</p>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {incident && incident.expert_id && (
+          <div className="mt-8">
+            <h3 className="text-lg font-bold mb-3">Chat with your expert</h3>
+            <ChatPanel incidentId={incident.id} role="user" />
           </div>
         )}
 
